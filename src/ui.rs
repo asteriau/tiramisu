@@ -75,7 +75,7 @@ pub fn render(frame: &mut Frame, app: &App, now: Instant) {
 
 fn render_header(frame: &mut Frame, app: &App, area: Rect) {
     let phase = match app.screen {
-        Screen::Setup => "configure a run",
+        Screen::Setup => "configure a session",
         Screen::Armed => "waiting for first tap",
         Screen::Active => "session in progress",
         Screen::Results => "session complete",
@@ -145,7 +145,10 @@ fn render_setup(frame: &mut Frame, app: &App, area: Rect) {
     frame.render_widget(
         Paragraph::new(Line::from(vec![
             Span::styled("NEW SESSION", Style::default().fg(TEXT).bold()),
-            Span::styled("  Tune the run, then start it.", Style::default().fg(DIM)),
+            Span::styled(
+                "  Configure the session, then start it.",
+                Style::default().fg(DIM),
+            ),
         ])),
         title,
     );
@@ -272,9 +275,9 @@ fn render_armed(frame: &mut Frame, app: &App, area: Rect) {
         .comparisons(app.stream_type, app.strict_alternation);
     let reference = match (comparisons.previous_bpm, comparisons.previous_ur) {
         (Some(bpm), Some(ur)) => {
-            format!("Previous matching run  {bpm:.1} BPM  ·  {ur:.1} interval UR")
+            format!("Previous matching session  {bpm:.1} BPM  ·  {ur:.1} interval UR")
         }
-        _ => "No previous matching run yet".into(),
+        _ => "No previous matching session yet".into(),
     };
     frame.render_widget(
         Paragraph::new(reference)
