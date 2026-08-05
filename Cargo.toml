@@ -1,0 +1,27 @@
+[package]
+name = "tiramisu"
+version = "0.1.0"
+edition = "2021"
+description = "A terminal tapping speed and consistency trainer"
+license = "MIT"
+readme = "README.md"
+repository = "https://github.com/asteriau/tiramisu"
+rust-version = "1.88"
+keywords = ["terminal", "tui", "rhythm", "osu", "training"]
+categories = ["command-line-utilities", "games"]
+
+[dependencies]
+anyhow = "1.0"
+chrono = { version = "0.4", features = ["serde"] }
+crossterm = "0.29"
+directories = "5.0"
+ratatui = { version = "0.30", default-features = false, features = ["crossterm_0_29"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+toml = "0.8"
+
+[dev-dependencies]
+tempfile = "3.14"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Storage_FileSystem"] }

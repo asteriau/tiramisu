@@ -1,0 +1,35 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  linux-musl:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.88.0
+        with:
+          targets: x86_64-unknown-linux-musl
+      - run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - run: cargo test --locked --all-targets
+      - run: cargo build --locked --release --target x86_64-unknown-linux-musl
+      - name: Package
+        run: |
+          archive="tiramisu-${GITHUB_REF_NAME}-x86_64-unknown-linux-musl"
+          mkdir "$archive"
+          cp target/x86_64-unknown-linux-musl/release/tiramisu README.md LICENSE "$archive/"
+          strip "$archive/tiramisu"
+          tar -czf "$archive.tar.gz" "$archive"
+          sha256sum "$archive.tar.gz" > SHA256SUMS
+          file "$archive/tiramisu"
+          "$archive/tiramisu" --version
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            tiramisu-*.tar.gz
+            SHA256SUMS
