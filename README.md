@@ -5,9 +5,7 @@ It is built in Rust with Ratatui and Crossterm.
 
 ## Showcase
 
-<video src="assets/showcase.mp4" controls>
-  <a href="assets/showcase.mp4">Video Showcase</a>
-</video>
+https://github.com/user-attachments/assets/b97771b4-4486-4b26-88a5-d791e418470b
 
 Building from source requires Rust 1.88 or newer.
 
