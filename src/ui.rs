@@ -84,15 +84,25 @@ fn render_header(frame: &mut Frame, app: &App, area: Rect) {
         Screen::Settings => "preferences",
         Screen::Help => "help",
     };
-    let [left, right] =
-        Layout::horizontal([Constraint::Length(24), Constraint::Min(10)]).areas(area);
-    frame.render_widget(
-        Paragraph::new(Line::from(Span::styled(
-            " TIRAMISU ",
-            Style::default().fg(BG).bg(BLUE).bold(),
-        ))),
-        left,
-    );
+    let show_branding = area.width >= 72;
+    let [left, right] = Layout::horizontal([
+        Constraint::Length(if show_branding { 36 } else { 24 }),
+        Constraint::Min(10),
+    ])
+    .areas(area);
+    let mut title = vec![Span::styled(
+        " TIRAMISU ",
+        Style::default().fg(BG).bg(BLUE).bold(),
+    )];
+    if show_branding {
+        title.extend([
+            Span::styled("  Built with ", Style::default().fg(DIM)),
+            Span::styled("<3", Style::default().fg(BLUE)),
+            Span::styled(" by ", Style::default().fg(DIM)),
+            Span::styled("asteria", Style::default().fg(BLUE)),
+        ]);
+    }
+    frame.render_widget(Paragraph::new(Line::from(title)), left);
     frame.render_widget(
         Paragraph::new(phase).fg(DIM).alignment(Alignment::Right),
         right,
