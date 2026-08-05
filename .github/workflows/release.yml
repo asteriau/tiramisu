@@ -25,11 +25,37 @@ jobs:
           cp target/x86_64-unknown-linux-musl/release/tiramisu README.md LICENSE "$archive/"
           strip "$archive/tiramisu"
           tar -czf "$archive.tar.gz" "$archive"
-          sha256sum "$archive.tar.gz" > SHA256SUMS
+          sha256sum "$archive.tar.gz" > "$archive.tar.gz.sha256"
           file "$archive/tiramisu"
           "$archive/tiramisu" --version
       - uses: softprops/action-gh-release@v2
         with:
           files: |
             tiramisu-*.tar.gz
-            SHA256SUMS
+            tiramisu-*.tar.gz.sha256
+
+  windows-x64:
+    needs: linux-musl
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.88.0
+        with:
+          targets: x86_64-pc-windows-msvc
+      - run: cargo test --locked --all-targets
+      - run: cargo build --locked --release --target x86_64-pc-windows-msvc
+      - name: Package
+        shell: pwsh
+        run: |
+          $archive = "tiramisu-$env:GITHUB_REF_NAME-x86_64-pc-windows-msvc"
+          New-Item -ItemType Directory -Path $archive
+          Copy-Item target/x86_64-pc-windows-msvc/release/tiramisu.exe, README.md, LICENSE -Destination $archive
+          & "$archive/tiramisu.exe" --version
+          Compress-Archive -Path $archive -DestinationPath "$archive.zip"
+          $hash = (Get-FileHash "$archive.zip" -Algorithm SHA256).Hash.ToLower()
+          "$hash  $archive.zip" | Set-Content "$archive.zip.sha256" -Encoding ascii
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            tiramisu-*.zip
+            tiramisu-*.zip.sha256

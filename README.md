@@ -33,3 +33,8 @@ if needed:
 ```sh
 export PATH="$HOME/.cargo/bin:$PATH"
 ```
+
+## Windows Executable
+
+Download `tiramisu-v*-x86_64-pc-windows-msvc.zip` from the GitHub Releases page,
+extract it, and run `tiramisu.exe` from Windows Terminal or PowerShell.

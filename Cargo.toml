@@ -1,6 +1,6 @@
 [package]
 name = "tiramisu"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "A terminal tapping speed and consistency trainer"
 license = "MIT"
@@ -9,6 +9,7 @@ repository = "https://github.com/asteriau/tiramisu"
 rust-version = "1.88"
 keywords = ["terminal", "tui", "rhythm", "osu", "training"]
 categories = ["command-line-utilities", "games"]
+exclude = ["assets/"]
 
 [dependencies]
 anyhow = "1.0"
