@@ -82,6 +82,7 @@ impl FromStr for TapKey {
             "right" => Ok(Self::Right),
             "up" => Ok(Self::Up),
             "down" => Ok(Self::Down),
+            "f" => Ok(Self::Char('f')),
             value if value.starts_with('f') => {
                 let number = value[1..].parse::<u8>()?;
                 if (1..=24).contains(&number) {
