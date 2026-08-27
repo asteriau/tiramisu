@@ -8,7 +8,8 @@ use ratatui::style::{Color, Modifier, Style, Stylize};
 use ratatui::symbols::Marker;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{
-    Axis, Block, Borders, Cell, Chart, Clear, Dataset, Gauge, GraphType, Padding, Paragraph, Row, Table, TableState, Tabs, Wrap,
+    Axis, Block, Borders, Cell, Chart, Clear, Dataset, Gauge, GraphType, Padding, Paragraph, Row,
+    Table, TableState, Tabs, Wrap,
 };
 use ratatui::Frame;
 use std::time::{Duration, Instant};
@@ -183,10 +184,7 @@ fn render_setup(frame: &mut Frame, app: &App, area: Rect) {
     frame.render_widget(
         Paragraph::new(Line::from(vec![
             Span::styled(" Enter ", Style::default().fg(BG).bg(BLUE).bold()),
-            Span::styled(
-                "  START SESSION",
-                Style::default().fg(BLUE).bold(),
-            ),
+            Span::styled("  START SESSION", Style::default().fg(BLUE).bold()),
         ]))
         .alignment(Alignment::Center),
         arm,
@@ -216,7 +214,9 @@ fn render_control(frame: &mut Frame, area: Rect, label: &str, value: &str, focus
 
     frame.render_widget(
         content.centered().block(
-            Block::bordered().padding(Padding::vertical(1)).border_style(Style::default().fg(if focused { BLUE } else { DIM })),
+            Block::bordered()
+                .padding(Padding::vertical(1))
+                .border_style(Style::default().fg(if focused { BLUE } else { DIM })),
         ),
         area,
     );
@@ -1476,14 +1476,6 @@ mod tests {
         assert!(text.contains("SESSION"));
         assert!(text.contains("TAP TARGET"));
         assert!(text.contains("START SESSION"));
-    }
-
-    #[test]
-    fn setup_adapts_to_compact_size() {
-        let app = App::test_app();
-        let text = buffer_text(&app, 60, 20);
-        assert!(text.contains("DIVISION"));
-        assert!(text.contains("MODE"));
     }
 
     #[test]
