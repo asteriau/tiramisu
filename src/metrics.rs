@@ -5,6 +5,8 @@ use std::time::Duration;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum StreamType {
+    #[serde(rename = "1/2")]
+    Half,
     #[serde(rename = "1/4")]
     Quarter,
     #[serde(rename = "1/6")]
@@ -16,15 +18,17 @@ pub enum StreamType {
 impl StreamType {
     pub fn next(self) -> Self {
         match self {
+            Self::Half => Self::Quarter,
             Self::Quarter => Self::Sixth,
             Self::Sixth => Self::Eighth,
-            Self::Eighth => Self::Quarter,
+            Self::Eighth => Self::Half,
         }
     }
 
     pub fn previous(self) -> Self {
         match self {
-            Self::Quarter => Self::Eighth,
+            Self::Half => Self::Eighth,
+            Self::Quarter => Self::Half,
             Self::Sixth => Self::Quarter,
             Self::Eighth => Self::Sixth,
         }
@@ -32,6 +36,7 @@ impl StreamType {
 
     fn taps_per_beat(self) -> f64 {
         match self {
+            Self::Half => 2.0,
             Self::Quarter => 4.0,
             Self::Sixth => 6.0,
             Self::Eighth => 8.0,
@@ -46,6 +51,7 @@ impl StreamType {
 impl fmt::Display for StreamType {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let value = match self {
+            Self::Half => "1/2",
             Self::Quarter => "1/4",
             Self::Sixth => "1/6",
             Self::Eighth => "1/8",
@@ -59,10 +65,11 @@ impl FromStr for StreamType {
 
     fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value {
+            "1/2" => Ok(Self::Half),
             "1/4" => Ok(Self::Quarter),
             "1/6" => Ok(Self::Sixth),
             "1/8" => Ok(Self::Eighth),
-            _ => anyhow::bail!("stream type must be 1/4, 1/6, or 1/8"),
+            _ => anyhow::bail!("stream type must be 1/2, 1/4, 1/6, or 1/8"),
         }
     }
 }

@@ -8,8 +8,7 @@ use ratatui::style::{Color, Modifier, Style, Stylize};
 use ratatui::symbols::Marker;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{
-    Axis, Block, Borders, Cell, Chart, Clear, Dataset, Gauge, GraphType, Paragraph, Row, Table,
-    TableState, Tabs, Wrap,
+    Axis, Block, Borders, Cell, Chart, Clear, Dataset, Gauge, GraphType, Padding, Paragraph, Row, Table, TableState, Tabs, Wrap,
 };
 use ratatui::Frame;
 use std::time::{Duration, Instant};
@@ -27,7 +26,7 @@ const CYAN: Color = Color::Rgb(138, 166, 162);
 pub fn render(frame: &mut Frame, app: &App, now: Instant) {
     let area = frame.area();
     frame.render_widget(Block::new().style(Style::default().bg(BG).fg(TEXT)), area);
-    if area.width < 52 || area.height < 18 {
+    if area.width < 52 || area.height < 23 {
         render_too_small(frame, area);
         return;
     }
@@ -131,12 +130,11 @@ fn render_tabs(frame: &mut Frame, app: &App, area: Rect) {
 }
 
 fn render_setup(frame: &mut Frame, app: &App, area: Rect) {
-    let compact = area.width < 72;
     let height = 14;
     let panel = center(area, area.width.min(94), height.min(area.height));
     let [title, controls, gap, arm, hint] = Layout::vertical([
         Constraint::Length(2),
-        Constraint::Min(6),
+        Constraint::Length(6),
         Constraint::Length(1),
         Constraint::Length(3),
         Constraint::Length(1),
@@ -152,15 +150,10 @@ fn render_setup(frame: &mut Frame, app: &App, area: Rect) {
         ])),
         title,
     );
-    let control_areas = if compact {
-        Layout::vertical([Constraint::Length(2); 3])
-            .spacing(0)
-            .split(controls)
-    } else {
-        Layout::horizontal([Constraint::Ratio(1, 3); 3])
-            .spacing(1)
-            .split(controls)
-    };
+    let control_areas = Layout::horizontal([Constraint::Ratio(1, 3); 3])
+        .spacing(1)
+        .split(controls);
+
     let values = [
         (
             "TAP TARGET",
@@ -187,21 +180,15 @@ fn render_setup(frame: &mut Frame, app: &App, area: Rect) {
     for (index, ((label, value), target)) in values.iter().zip(control_areas.iter()).enumerate() {
         render_control(frame, *target, label, value, app.setup_control == index);
     }
-    let focused = app.setup_control == 3;
     frame.render_widget(
         Paragraph::new(Line::from(vec![
             Span::styled(" Enter ", Style::default().fg(BG).bg(BLUE).bold()),
             Span::styled(
                 "  START SESSION",
-                Style::default()
-                    .fg(if focused { TEXT } else { BLUE })
-                    .bold(),
+                Style::default().fg(BLUE).bold(),
             ),
         ]))
-        .alignment(Alignment::Center)
-        .block(
-            Block::bordered().border_style(Style::default().fg(if focused { BLUE } else { DIM })),
-        ),
+        .alignment(Alignment::Center),
         arm,
     );
     frame.render_widget(
@@ -221,17 +208,15 @@ fn render_control(frame: &mut Frame, area: Rect, label: &str, value: &str, focus
     let style = Style::default()
         .fg(if focused { BLUE } else { TEXT })
         .bg(BG);
-    let content = Line::from(vec![
-        Span::styled(format!(" {label}  "), Style::default().fg(DIM)),
-        Span::styled(format!("‹ {value} ›"), style.bold()),
+
+    let content = Paragraph::new(vec![
+        Line::from(Span::styled(format!("{label}"), Style::default().fg(DIM))),
+        Line::from(Span::styled(format!("{value} ⬍"), style.bold())),
     ]);
-    if area.height <= 2 {
-        frame.render_widget(Paragraph::new(content), area);
-        return;
-    }
+
     frame.render_widget(
-        Paragraph::new(content).alignment(Alignment::Center).block(
-            Block::bordered().border_style(Style::default().fg(if focused { BLUE } else { DIM })),
+        content.centered().block(
+            Block::bordered().padding(Padding::vertical(1)).border_style(Style::default().fg(if focused { BLUE } else { DIM })),
         ),
         area,
     );
@@ -1307,7 +1292,7 @@ fn render_empty(frame: &mut Frame, area: Rect, title: &str, detail: &str) {
 fn render_too_small(frame: &mut Frame, area: Rect) {
     frame.render_widget(
         Paragraph::new(format!(
-            "TIRAMISU\n\nTerminal too small: {}×{}\nResize to at least 52×18",
+            "TIRAMISU\n\nTerminal too small: {}×{}\nResize to at least 52×23",
             area.width, area.height
         ))
         .fg(TEXT)
