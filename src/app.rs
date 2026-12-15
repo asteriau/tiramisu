@@ -230,13 +230,13 @@ impl App {
     fn handle_setup(&mut self, code: KeyCode) -> Result<()> {
         match code {
             KeyCode::Char('q') | KeyCode::Esc => self.should_quit = true,
-            KeyCode::Left | KeyCode::Char('h') => self.adjust_setup(false),
-            KeyCode::Right | KeyCode::Char('l') => self.adjust_setup(true),
-            KeyCode::Up | KeyCode::Char('k') => {
+            KeyCode::Up | KeyCode::Char('j') => self.adjust_setup(true),
+            KeyCode::Down | KeyCode::Char('k') => self.adjust_setup(false),
+            KeyCode::Left | KeyCode::Char('h') => {
                 self.setup_control = self.setup_control.saturating_sub(1)
             }
-            KeyCode::Down | KeyCode::Char('j') => {
-                self.setup_control = (self.setup_control + 1).min(3)
+            KeyCode::Right | KeyCode::Char('l') => {
+                self.setup_control = (self.setup_control + 1).min(2)
             }
             KeyCode::Char('c') => {
                 self.custom_input = Some(String::new());
