@@ -1,5 +1,12 @@
 [advisories]
 yanked = "deny"
+ignore = [
+  # chrono is flagged as unmaintained, with no known vulnerability and no
+  # replacement release. It only stamps and formats session times here;
+  # moving off it would change the stored history format, so that is a
+  # separate change.
+  { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained; no vulnerability, migration tracked separately" },
+]
 
 [licenses]
 allow = [

@@ -8,8 +8,8 @@ use ratatui::style::{Color, Modifier, Style, Stylize};
 use ratatui::symbols::Marker;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{
-    Axis, Block, Borders, Cell, Chart, Clear, Dataset, Gauge, GraphType, Padding, Paragraph, Row,
-    Table, TableState, Tabs, Wrap,
+    Axis, Block, Borders, Cell, Chart, Clear, Dataset, Gauge, GraphType, Paragraph, Row, Table,
+    TableState, Tabs, Wrap,
 };
 use ratatui::Frame;
 use std::time::{Duration, Instant};
@@ -27,7 +27,7 @@ const CYAN: Color = Color::Rgb(138, 166, 162);
 pub fn render(frame: &mut Frame, app: &App, now: Instant) {
     let area = frame.area();
     frame.render_widget(Block::new().style(Style::default().bg(BG).fg(TEXT)), area);
-    if area.width < 52 || area.height < 23 {
+    if area.width < 52 || area.height < 18 {
         render_too_small(frame, area);
         return;
     }
@@ -131,15 +131,21 @@ fn render_tabs(frame: &mut Frame, app: &App, area: Rect) {
 }
 
 fn render_setup(frame: &mut Frame, app: &App, area: Rect) {
-    let height = 14;
-    let panel = center(area, area.width.min(94), height.min(area.height));
-    let [title, controls, gap, arm, hint] = Layout::vertical([
-        Constraint::Length(2),
-        Constraint::Length(6),
+    // Short terminals drop the blank rows between sections instead of
+    // squashing the value boxes.
+    let roomy = area.height >= 11;
+    let panel = center(
+        area,
+        area.width.min(94),
+        if roomy { 11 } else { 8 }.min(area.height),
+    );
+    let [title, controls, start, hint] = Layout::vertical([
         Constraint::Length(1),
-        Constraint::Length(3),
+        Constraint::Length(5),
+        Constraint::Length(1),
         Constraint::Length(1),
     ])
+    .spacing(u16::from(roomy))
     .areas(panel);
     frame.render_widget(
         Paragraph::new(Line::from(vec![
@@ -154,7 +160,6 @@ fn render_setup(frame: &mut Frame, app: &App, area: Rect) {
     let control_areas = Layout::horizontal([Constraint::Ratio(1, 3); 3])
         .spacing(1)
         .split(controls);
-
     let values = [
         (
             "TAP TARGET",
@@ -187,36 +192,54 @@ fn render_setup(frame: &mut Frame, app: &App, area: Rect) {
             Span::styled("  START SESSION", Style::default().fg(BLUE).bold()),
         ]))
         .alignment(Alignment::Center),
-        arm,
+        start,
     );
+    let keys = format!(
+        "{} / {} keys",
+        app.config.left_key.to_string().to_uppercase(),
+        app.config.right_key.to_string().to_uppercase()
+    );
+    let detail = format!("{keys}  ·  timing begins on your first accepted tap");
+    let hint_text = if Line::raw(detail.as_str()).width() <= usize::from(hint.width) {
+        detail
+    } else {
+        keys
+    };
     frame.render_widget(
-        Paragraph::new(format!(
-            "{} / {} keys  ·  timing begins on your first accepted tap",
-            app.config.left_key.to_string().to_uppercase(),
-            app.config.right_key.to_string().to_uppercase()
-        ))
-        .fg(DIM)
-        .alignment(Alignment::Center),
+        Paragraph::new(hint_text)
+            .fg(DIM)
+            .alignment(Alignment::Center),
         hint,
     );
-    let _ = gap;
 }
 
+/// One setup value in a titled box. Only the focused box shows ▲ and ▼, so
+/// it is clear which value the up and down keys will change.
 fn render_control(frame: &mut Frame, area: Rect, label: &str, value: &str, focused: bool) {
-    let style = Style::default()
-        .fg(if focused { BLUE } else { TEXT })
-        .bg(BG);
-
-    let content = Paragraph::new(vec![
-        Line::from(Span::styled(format!("{label}"), Style::default().fg(DIM))),
-        Line::from(Span::styled(format!("{value} ⬍"), style.bold())),
-    ]);
-
+    let accent = if focused { BLUE } else { DIM };
+    let arrow = |glyph: &'static str| {
+        Line::styled(if focused { glyph } else { "" }, Style::default().fg(BLUE))
+    };
     frame.render_widget(
-        content.centered().block(
+        Paragraph::new(vec![
+            arrow("▲"),
+            Line::styled(
+                value,
+                Style::default()
+                    .fg(if focused { BLUE } else { TEXT })
+                    .bold(),
+            ),
+            arrow("▼"),
+        ])
+        .alignment(Alignment::Center)
+        .block(
             Block::bordered()
-                .padding(Padding::vertical(1))
-                .border_style(Style::default().fg(if focused { BLUE } else { DIM })),
+                .title(Line::styled(
+                    format!(" {label} "),
+                    Style::default().fg(accent),
+                ))
+                .title_alignment(Alignment::Center)
+                .border_style(Style::default().fg(accent)),
         ),
         area,
     );
@@ -1199,8 +1222,8 @@ fn render_footer(frame: &mut Frame, app: &App, area: Rect) {
     let hints = match app.screen {
         Screen::Setup => vec![
             ("Tab", "next tab"),
-            ("↑↓", "focus"),
-            ("←→", "change"),
+            ("←→", "focus"),
+            ("↑↓", "change"),
             ("Enter", "start"),
             ("?", "help"),
             ("Q", "quit"),
@@ -1292,7 +1315,7 @@ fn render_empty(frame: &mut Frame, area: Rect, title: &str, detail: &str) {
 fn render_too_small(frame: &mut Frame, area: Rect) {
     frame.render_widget(
         Paragraph::new(format!(
-            "TIRAMISU\n\nTerminal too small: {}×{}\nResize to at least 52×23",
+            "TIRAMISU\n\nTerminal too small: {}×{}\nResize to at least 52×18",
             area.width, area.height
         ))
         .fg(TEXT)
@@ -1476,6 +1499,37 @@ mod tests {
         assert!(text.contains("SESSION"));
         assert!(text.contains("TAP TARGET"));
         assert!(text.contains("START SESSION"));
+    }
+
+    #[test]
+    fn setup_fits_the_minimum_terminal_size() {
+        let app = App::test_app();
+        let text = buffer_text(&app, 52, 18);
+        assert!(!text.contains("too small"), "{text}");
+        for expected in ["TAP TARGET", "DIVISION", "MODE", "START SESSION"] {
+            assert!(text.contains(expected), "missing {expected}:\n{text}");
+        }
+    }
+
+    #[test]
+    fn setup_shows_arrows_only_on_the_focused_control() {
+        let mut app = App::test_app();
+        for focus in 0..3 {
+            app.setup_control = focus;
+            for (width, height) in [(52, 18), (80, 24), (120, 40)] {
+                let text = buffer_text(&app, width, height);
+                assert_eq!(text.matches('▲').count(), 1, "{width}×{height}:\n{text}");
+                assert_eq!(text.matches('▼').count(), 1, "{width}×{height}:\n{text}");
+            }
+        }
+    }
+
+    #[test]
+    fn setup_footer_describes_the_controls() {
+        let app = App::test_app();
+        let text = buffer_text(&app, 100, 30);
+        assert!(text.contains("←→  focus"), "{text}");
+        assert!(text.contains("↑↓  change"), "{text}");
     }
 
     #[test]

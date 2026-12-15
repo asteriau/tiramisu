@@ -110,11 +110,21 @@ mod tests {
     fn keys_round_trip_through_config_format() {
         for key in [
             TapKey::Char('z'),
+            TapKey::Char('f'),
             TapKey::Space,
+            TapKey::Function(1),
             TapKey::Function(12),
             TapKey::Left,
         ] {
             assert_eq!(key.to_string().parse::<TapKey>().unwrap(), key);
         }
+    }
+
+    #[test]
+    fn plain_f_is_a_letter_not_a_function_key() {
+        assert_eq!("f".parse::<TapKey>().unwrap(), TapKey::Char('f'));
+        assert_eq!("F".parse::<TapKey>().unwrap(), TapKey::Char('f'));
+        assert_eq!("F5".parse::<TapKey>().unwrap(), TapKey::Function(5));
+        assert!("f25".parse::<TapKey>().is_err());
     }
 }

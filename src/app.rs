@@ -230,8 +230,8 @@ impl App {
     fn handle_setup(&mut self, code: KeyCode) -> Result<()> {
         match code {
             KeyCode::Char('q') | KeyCode::Esc => self.should_quit = true,
-            KeyCode::Up | KeyCode::Char('j') => self.adjust_setup(true),
-            KeyCode::Down | KeyCode::Char('k') => self.adjust_setup(false),
+            KeyCode::Up | KeyCode::Char('k') => self.adjust_setup(true),
+            KeyCode::Down | KeyCode::Char('j') => self.adjust_setup(false),
             KeyCode::Left | KeyCode::Char('h') => {
                 self.setup_control = self.setup_control.saturating_sub(1)
             }
@@ -643,6 +643,42 @@ impl App {
 mod tests {
     use super::*;
     use crossterm::event::{KeyEvent, KeyModifiers};
+
+    fn press(app: &mut App, code: KeyCode) {
+        app.handle_key(KeyEvent::new(code, KeyModifiers::NONE), Instant::now())
+            .unwrap();
+    }
+
+    #[test]
+    fn setup_up_down_changes_the_focused_value() {
+        let mut app = App::test_app();
+        app.tap_count = 100;
+        press(&mut app, KeyCode::Up);
+        assert_eq!(app.tap_count, 200);
+        press(&mut app, KeyCode::Char('k'));
+        assert_eq!(app.tap_count, 500);
+        press(&mut app, KeyCode::Down);
+        assert_eq!(app.tap_count, 200);
+        press(&mut app, KeyCode::Char('j'));
+        assert_eq!(app.tap_count, 100);
+        assert_eq!(app.setup_control, 0);
+    }
+
+    #[test]
+    fn setup_left_right_moves_focus_between_the_three_controls() {
+        let mut app = App::test_app();
+        press(&mut app, KeyCode::Left);
+        assert_eq!(app.setup_control, 0);
+        press(&mut app, KeyCode::Right);
+        press(&mut app, KeyCode::Char('l'));
+        assert_eq!(app.setup_control, 2);
+        press(&mut app, KeyCode::Right);
+        assert_eq!(app.setup_control, 2);
+        press(&mut app, KeyCode::Char('h'));
+        assert_eq!(app.setup_control, 1);
+        press(&mut app, KeyCode::Enter);
+        assert_eq!(app.screen, Screen::Armed);
+    }
 
     #[test]
     fn control_modified_tapping_keys_are_ignored() {
